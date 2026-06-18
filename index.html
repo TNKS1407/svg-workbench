@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>図ワークベンチ — 物理教材SVGの下書き＆編集</title>
+<style>
+  :root{
+    --bg:#f5f2ec;--panel:#fbf9f4;--ink:#2b2b29;--sub:#6b6b66;--line:#d9d2c4;--accent:#3c7876;
+    --force:#2f7d77;--accel:#e0892f;--aux:#8a8a8a;--heat:#cf4b2c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:'Segoe UI','Hiragino Kaku Gothic ProN',system-ui,sans-serif;}
+  .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 30px;}
+  h1{font-size:1.12rem;font-weight:650;margin:.2em 0 .15em;}
+  .lead{color:var(--sub);font-size:.82rem;margin:0 0 12px;line-height:1.6;}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;}
+  .bar .grp{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:var(--panel);}
+  .bar .grp b{font-size:.7rem;color:var(--sub);margin-right:3px;font-weight:600;}
+  button.ins{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 9px;font-size:.76rem;cursor:pointer;color:var(--ink);}
+  button.ins:hover{border-color:var(--accent);color:var(--accent);}
+  button.act{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:7px;padding:6px 12px;font-size:.78rem;cursor:pointer;font-weight:600;}
+  button.act.ghost{background:#fff;color:var(--accent);}
+  .main{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;}
+  @media(max-width:820px){.main{grid-template-columns:1fr;}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+  .card h2{font-size:.78rem;margin:0;padding:8px 12px;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+  #code{width:100%;min-height:460px;flex:1;border:0;padding:12px;font-family:'JetBrains Mono','Consolas',monospace;font-size:12.5px;line-height:1.5;color:var(--ink);background:#fcfbf7;resize:vertical;tab-size:2;}
+  #code:focus{outline:none;}
+  .preview{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;background:
+    repeating-conic-gradient(#efeadf 0% 25%, #f5f2ec 0% 50%) 0 0/18px 18px;min-height:460px;}
+  .preview svg{max-width:100%;max-height:520px;height:auto;background:transparent;box-shadow:0 1px 8px rgba(0,0,0,.08);}
+  .err{color:var(--heat);font-size:.74rem;padding:8px 12px;}
+  .actbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;}
+  .hint{font-size:.76rem;color:var(--sub);line-height:1.6;margin-top:6px;border-top:1px dashed var(--line);padding-top:8px;}
+  .tag{display:inline-block;font-size:.7rem;color:#fff;background:var(--accent);border-radius:5px;padding:1px 7px;margin-right:4px;}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(20,18,15,.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:50;}
+  .modal.on{display:flex;}
+  .modal .box{background:var(--bg);border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px;}
+  .modal h3{margin:.1em 0 .5em;font-size:1rem;}
+  .modal p{font-size:.82rem;color:var(--sub);line-height:1.6;margin:.4em 0;}
+  .modal textarea{width:100%;min-height:300px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fcfbf7;color:var(--ink);}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
+  .swatch{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin:0 2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>図ワークベンチ</h1>
+  <p class="lead">物理教材用の SVG を、サイト共通の「図の文法」で下書き→編集→書き出しするツール。手書き図は AI に下書きさせて、ここで仕上げる。
+    凡例：<span class="swatch" style="background:var(--force)"></span>力（ティール）
+    <span class="swatch" style="background:var(--accel)"></span>加速度（橙）
+    <span class="swatch" style="background:var(--heat)"></span>熱Q（赤）
+    <span class="swatch" style="background:var(--aux)"></span>補助線（灰）</p>
+
+  <div class="bar">
+    <div class="grp"><b>基本</b>
+      <button class="ins" data-snip="force">力 ↗</button>
+      <button class="ins" data-snip="accel">加速度</button>
+      <button class="ins" data-snip="heat">熱Q</button>
+      <button class="ins" data-snip="label">ラベル</button>
+      <button class="ins" data-snip="axes">座標軸</button>
+      <button class="ins" data-snip="tri">成分分解△</button>
+      <button class="ins" data-snip="hatch">ハッチング</button>
+      <button class="ins" data-snip="box">物体□</button>
+      <button class="ins" data-snip="circle">物体○</button>
+    </div>
+    <div class="grp"><b>グラフ</b>
+      <button class="ins" data-snip="graphArea">軸＋曲線＋面積</button>
+      <button class="ins" data-snip="bars">棒グラフ</button>
+    </div>
+    <div class="grp"><b>テンプレ</b>
+      <button class="ins" data-snip="tplIncline">力学:斜面</button>
+      <button class="ins" data-snip="tplCharge">電磁気:点電荷</button>
+      <button class="ins" data-snip="tplPV">熱:P-V</button>
+      <button class="ins" data-snip="tplWave">波動:正弦波</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="card">
+      <h2>SVG コード <span id="status" style="font-weight:400;color:var(--sub)"></span></h2>
+      <textarea id="code" spellcheck="false"></textarea>
+    </div>
+    <div class="card">
+      <h2>プレビュー</h2>
+      <div class="preview" id="preview"></div>
+      <div class="err" id="err"></div>
+    </div>
+  </div>
+
+  <div class="actbar">
+    <button class="act ghost" id="btnNew">↺ 新規（文法プリセット）</button>
+    <button class="act ghost" id="btnPrompt">🤖 AIプロンプト生成</button>
+    <button class="act ghost" id="btnCopy">⧉ コードをコピー</button>
+    <button class="act" id="btnDownload">⬇ SVGをダウンロード</button>
+  </div>
+
+  <div class="hint">
+    <span class="tag">使い方</span>
+    「新規」で文法プリセット（背景＋矢印マーカー定義つきの土台）を入れる → ボタンでプリミティブを挿入 → 右でライブプレビュー → 数値や座標を直接編集 → ダウンロード。<br>
+    <span class="tag">手書きから</span>
+    「AIプロンプト生成」で文法を埋め込んだ指示文を作れる。手書き図の内容を書き足してAIに渡し、返ってきた &lt;svg&gt; をこのエディタに貼って仕上げる。
+  </div>
+</div>
+
+<!-- prompt modal -->
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>AIプロンプト（コピーして使う）</h3>
+    <p>「手書き図の内容」の行を、実際の図の説明に書き換えてから使ってね。画像も一緒に渡すと精度が上がるよ。</p>
+    <textarea id="promptText" spellcheck="false"></textarea>
+    <div class="row">
+      <button class="act ghost" id="btnPromptClose">閉じる</button>
+      <button class="act" id="btnPromptCopy">⧉ プロンプトをコピー</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var code=document.getElementById('code'), prev=document.getElementById('preview'), err=document.getElementById('err'), status=document.getElementById('status');
+
+  // ---- grammar preset (markers + legend comment) ----
+  var DEFS=[
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320" font-family="\'Segoe UI\',system-ui,sans-serif">',
+    '  <defs>',
+    '    <marker id="ar-force" markerWidth="10" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#2f7d77"/></marker>',
+    '    <marker id="ar-accel" markerWidth="10" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#e0892f"/></marker>',
+    '    <marker id="ar-aux"  markerWidth="10" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#8a8a8a"/></marker>',
+    '    <marker id="ar-heat" markerWidth="10" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#cf4b2c"/></marker>',
+    '  </defs>',
+    '  <rect x="0" y="0" width="480" height="320" fill="#f5f2ec"/>',
+    '  <!-- 図の文法: 細実線=物体/境界, 太矢印=力(#2f7d77), 橙=加速度(#e0892f), 赤=熱Q(#cf4b2c), 点線=補助/別時刻, 破線三角=幾何 -->',
+    '',
+    '</svg>'
+  ].join('\n');
+
+  // ---- snippet library ----
+  var SNIP={
+    force:'  <line x1="120" y1="160" x2="200" y2="160" stroke="#2f7d77" stroke-width="2.6" marker-end="url(#ar-force)"/>\n  <text x="205" y="164" font-size="14" fill="#2f7d77">F</text>',
+    accel:'  <line x1="120" y1="160" x2="120" y2="100" stroke="#e0892f" stroke-width="2.6" marker-end="url(#ar-accel)"/>\n  <text x="126" y="120" font-size="15" fill="#c9761f">a</text>',
+    heat: '  <line x1="120" y1="160" x2="200" y2="160" stroke="#cf4b2c" stroke-width="2.8" marker-end="url(#ar-heat)"/>\n  <text x="150" y="152" font-size="14" fill="#cf4b2c">Q</text>',
+    label:'  <text x="140" y="150" font-size="14" fill="#2b2b29">ラベル</text>',
+    axes: '  <line x1="60" y1="270" x2="60" y2="40" stroke="#9a9384" stroke-width="1.4" marker-end="url(#ar-aux)"/>\n  <line x1="60" y1="270" x2="430" y2="270" stroke="#9a9384" stroke-width="1.4" marker-end="url(#ar-aux)"/>\n  <text x="46" y="48" font-size="13" fill="#9a9384">y</text>\n  <text x="430" y="288" font-size="13" fill="#9a9384">x</text>',
+    tri:  '  <!-- 成分分解の直角三角形 -->\n  <line x1="120" y1="100" x2="280" y2="220" stroke="#e0892f" stroke-width="2.6" marker-end="url(#ar-accel)"/>\n  <line x1="120" y1="100" x2="280" y2="100" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar-aux)"/>\n  <line x1="280" y1="100" x2="280" y2="220" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar-aux)"/>\n  <path d="M280,114 L266,114 L266,100" fill="none" stroke="#8a8a8a" stroke-width="1.2"/>\n  <path d="M120,100 m 34,0 a 34,34 0 0 1 -8.8,22" fill="none" stroke="#2b2b29" stroke-width="1.4"/>\n  <text x="162" y="116" font-size="14" fill="#2b2b29">θ</text>',
+    hatch:'  <!-- 地面/境界 -->\n  <line x1="60" y1="250" x2="420" y2="250" stroke="#2b2b29" stroke-width="2.5"/>\n  <g stroke="#2b2b29" stroke-width="1.1">\n    <line x1="80" y1="250" x2="68" y2="262"/><line x1="110" y1="250" x2="98" y2="262"/><line x1="140" y1="250" x2="128" y2="262"/><line x1="170" y1="250" x2="158" y2="262"/><line x1="200" y1="250" x2="188" y2="262"/><line x1="230" y1="250" x2="218" y2="262"/><line x1="260" y1="250" x2="248" y2="262"/><line x1="290" y1="250" x2="278" y2="262"/><line x1="320" y1="250" x2="308" y2="262"/><line x1="350" y1="250" x2="338" y2="262"/><line x1="380" y1="250" x2="368" y2="262"/>\n  </g>',
+    box:  '  <rect x="150" y="150" width="44" height="40" rx="3" fill="#d7e3e1" stroke="#2b2b29" stroke-width="2"/>\n  <text x="172" y="175" font-size="15" text-anchor="middle" fill="#2b2b29">m</text>',
+    circle:'  <circle cx="170" cy="160" r="14" fill="#d7e3e1" stroke="#2b2b29" stroke-width="2"/>\n  <text x="170" y="165" font-size="13" text-anchor="middle" fill="#2b2b29">m</text>',
+    graphArea:'  <!-- 軸＋曲線＋面積(積分) -->\n  <line x1="70" y1="260" x2="70" y2="40" stroke="#9a9384" stroke-width="1.4" marker-end="url(#ar-aux)"/>\n  <line x1="70" y1="260" x2="430" y2="260" stroke="#9a9384" stroke-width="1.4" marker-end="url(#ar-aux)"/>\n  <path d="M70,260 L70,210 L380,90" fill="none" stroke="#8a8270" stroke-width="2.4"/>\n  <path d="M70,260 L70,210 L380,90 L380,260 Z" fill="rgba(60,120,118,.16)"/>\n  <text x="250" y="200" font-size="13" fill="#3c7876">面積 = ∫</text>\n  <text x="56" y="48" font-size="13" fill="#9a9384">y</text>\n  <text x="430" y="278" font-size="13" fill="#9a9384">x</text>',
+    bars: '  <!-- 棒グラフ（エネルギー内訳など） -->\n  <line x1="70" y1="250" x2="420" y2="250" stroke="#9a9384" stroke-width="1.4"/>\n  <rect x="110" y="130" width="44" height="120" fill="rgba(47,109,176,.6)"/>\n  <rect x="190" y="90"  width="44" height="160" fill="rgba(60,154,107,.62)"/>\n  <rect x="270" y="90"  width="44" height="160" fill="rgba(201,138,43,.7)"/>\n  <text x="132" y="266" font-size="12" text-anchor="middle" fill="#6b6b66">U</text>\n  <text x="212" y="266" font-size="12" text-anchor="middle" fill="#6b6b66">K</text>\n  <text x="292" y="266" font-size="12" text-anchor="middle" fill="#6b6b66">E</text>',
+    tplIncline:'  <!-- テンプレ: 斜面＋物体 -->\n  <polygon points="80,250 360,250 360,120" fill="#ece5d8" stroke="#2b2b29" stroke-width="2.5"/>\n  <line x1="80" y1="250" x2="420" y2="250" stroke="#2b2b29" stroke-width="2.5"/>\n  <g stroke="#2b2b29" stroke-width="1.1"><line x1="100" y1="250" x2="88" y2="262"/><line x1="140" y1="250" x2="128" y2="262"/><line x1="180" y1="250" x2="168" y2="262"/><line x1="220" y1="250" x2="208" y2="262"/><line x1="260" y1="250" x2="248" y2="262"/><line x1="300" y1="250" x2="288" y2="262"/><line x1="340" y1="250" x2="328" y2="262"/><line x1="380" y1="250" x2="368" y2="262"/></g>\n  <path d="M114,250 A34,34 0 0 0 111,236" fill="none" stroke="#2b2b29" stroke-width="1.5"/>\n  <text x="120" y="244" font-size="14" fill="#2b2b29">θ</text>\n  <circle cx="250" cy="187" r="13" fill="#d7e3e1" stroke="#2b2b29" stroke-width="2"/>',
+    tplCharge:'  <!-- テンプレ: 点電荷＋放射状の電場 -->\n  <g stroke="#2f6db0" stroke-width="1.6" marker-end="url(#ar-aux)">\n    <line x1="240" y1="160" x2="320" y2="160"/><line x1="240" y1="160" x2="160" y2="160"/><line x1="240" y1="160" x2="240" y2="90"/><line x1="240" y1="160" x2="240" y2="230"/>\n    <line x1="240" y1="160" x2="300" y2="100"/><line x1="240" y1="160" x2="180" y2="100"/><line x1="240" y1="160" x2="300" y2="220"/><line x1="240" y1="160" x2="180" y2="220"/>\n  </g>\n  <circle cx="240" cy="160" r="16" fill="#f3d9d4" stroke="#cf4b2c" stroke-width="2"/>\n  <text x="240" y="166" font-size="15" text-anchor="middle" fill="#cf4b2c">+q</text>',
+    tplPV:'  <!-- テンプレ: P-V図 -->\n  <line x1="70" y1="260" x2="70" y2="40" stroke="#2b2b29" stroke-width="1.6" marker-end="url(#ar-aux)"/>\n  <line x1="70" y1="260" x2="430" y2="260" stroke="#2b2b29" stroke-width="1.6" marker-end="url(#ar-aux)"/>\n  <text x="54" y="50" font-size="14" fill="#2b2b29">P</text>\n  <text x="430" y="280" font-size="14" fill="#2b2b29">V</text>\n  <path d="M120,90 C200,110 300,200 380,230" fill="none" stroke="#3c7876" stroke-width="2.4"/>\n  <text x="300" y="150" font-size="12" fill="#3c7876">等温など</text>',
+    tplWave:'  <!-- テンプレ: 正弦波 -->\n  <line x1="40" y1="160" x2="450" y2="160" stroke="#9a9384" stroke-width="1.4" marker-end="url(#ar-aux)"/>\n  <path d="M60,160 Q105,80 150,160 T240,160 T330,160 T420,160" fill="none" stroke="#3c7876" stroke-width="2.4"/>\n  <text x="430" y="178" font-size="13" fill="#9a9384">x</text>\n  <text x="150" y="120" font-size="13" fill="#3c7876">λ</text>'
+  };
+
+  function render(){
+    var src=code.value;
+    prev.innerHTML=src;
+    var svg=prev.querySelector('svg');
+    if(svg){ err.textContent=''; status.textContent='OK'; }
+    else { err.textContent='<svg> が見つからないか、コードが不完全です'; status.textContent='—'; }
+    try{ localStorage.setItem('figwb', src); }catch(e){}
+  }
+  var t; code.addEventListener('input',function(){ clearTimeout(t); t=setTimeout(render,180); });
+
+  function insert(text){
+    var s=code.selectionStart, e=code.selectionEnd, v=code.value;
+    // insert before closing </svg> if cursor at very start/empty
+    var pos=s;
+    if(s===0 && e===0){ var ci=v.lastIndexOf('</svg>'); if(ci>=0) pos=ci; }
+    code.value=v.slice(0,pos)+text+'\n'+v.slice(pos);
+    code.selectionStart=code.selectionEnd=pos+text.length+1;
+    code.focus(); render();
+  }
+  document.querySelectorAll('button.ins').forEach(function(b){
+    b.addEventListener('click',function(){ insert(SNIP[b.dataset.snip]||''); });
+  });
+
+  document.getElementById('btnNew').addEventListener('click',function(){
+    if(code.value.trim() && !confirm('現在のコードを文法プリセットで置き換える？')) return;
+    code.value=DEFS; render(); code.focus();
+  });
+  document.getElementById('btnCopy').addEventListener('click',function(){
+    navigator.clipboard.writeText(code.value).then(function(){ status.textContent='コピーした'; });
+  });
+  document.getElementById('btnDownload').addEventListener('click',function(){
+    var blob=new Blob([code.value],{type:'image/svg+xml'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='figure.svg'; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  });
+
+  // ---- AI prompt ----
+  var PROMPT=[
+    'あなたは物理教材用のSVG図を描くアシスタントです。次の「図の文法」に厳密に従い、自己完結した <svg> を1つだけ出力してください（説明文やコードフェンスは不要、SVGコードのみ）。',
+    '',
+    '# 図の文法',
+    '- viewBox を必ず付ける（例 0 0 480 320）。背景は <rect> で #f5f2ec。',
+    '- フォントは font-family="\'Segoe UI\',system-ui,sans-serif"。',
+    '- 物体・床・壁・境界・糸：細い実線（stroke-width 2〜2.5、色 #2b2b29）。床/壁は短い斜線でハッチング。',
+    '- 力ベクトル：太い実線の矢印。色は 重力=#6b6b6b, 張力=#2f7d77, 垂直抗力=#2f6db0, ばね=#8a5cc0。',
+    '- 加速度：橙 #e0892f の矢印。熱の出入り Q：赤 #cf4b2c の矢印。補助線/別時刻/射影：灰 #8a8a8a の点線(stroke-dasharray)。',
+    '- 束縛/幾何の三角形：灰の破線、角度 θ は小さな円弧＋ラベル。',
+    '- 矢印は <defs> の <marker>（ar-force/ar-accel/ar-aux/ar-heat 等）で先端を付ける。',
+    '- ラベルは <text>。下付きは Unicode（m₁, aₓ 等）か小さめの文字で。重要な結果式は図の下部にキャプションとして入れてよい。',
+    '- 色だけに頼らず、太さ・実線/破線・矢印の形でも区別する（白黒でも読めるように）。',
+    '',
+    '# 描いてほしい図（手書き図の内容）',
+    '（ここに、手書き図が表している状況・物体・力・座標・ラベルを具体的に書く。可能なら画像も添付する）',
+    '',
+    '# 出力',
+    '上記の文法に従った <svg> コードのみ。'
+  ].join('\n');
+  var modal=document.getElementById('modal'), promptText=document.getElementById('promptText');
+  document.getElementById('btnPrompt').addEventListener('click',function(){ promptText.value=PROMPT; modal.classList.add('on'); });
+  document.getElementById('btnPromptClose').addEventListener('click',function(){ modal.classList.remove('on'); });
+  modal.addEventListener('click',function(e){ if(e.target===modal) modal.classList.remove('on'); });
+  document.getElementById('btnPromptCopy').addEventListener('click',function(){
+    navigator.clipboard.writeText(promptText.value).then(function(){ promptText.focus(); });
+  });
+
+  // ---- init ----
+  var saved=''; try{ saved=localStorage.getItem('figwb')||''; }catch(e){}
+  code.value=saved || DEFS;
+  render();
+})();
+</script>
+</body>
+</html>
